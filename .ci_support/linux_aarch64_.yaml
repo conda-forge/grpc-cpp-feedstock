@@ -22,8 +22,6 @@ docker_image:
 - quay.io/condaforge/linux-anvil-aarch64:alma10
 libabseil:
 - '20260817'
-libgrpc:
-- '1.85'
 libprotobuf:
 - 7.35.1
 libsystemd:
