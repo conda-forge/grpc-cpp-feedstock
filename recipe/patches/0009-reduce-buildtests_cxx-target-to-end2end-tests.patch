@@ -1,4 +1,4 @@
-From 7c53e167200350c8b29c82de0b3a793f2a0818ec Mon Sep 17 00:00:00 2001
+From aec007c359e718b3f183e238422e1fe35f65050b Mon Sep 17 00:00:00 2001
 From: "H. Vetinari" <h.vetinari@gmx.com>
 Date: Sun, 2 Mar 2025 08:22:39 +1100
 Subject: [PATCH 09/17] reduce buildtests_cxx target to end2end tests
@@ -77,11 +77,11 @@ to compile, compare with the timings below.
 2025-08-08T11:22:34.6749979Z [7901/8027] Creating library symlink third_party/benchmark/src/libbenchmark_main.so.1 third_party/benchmark/src/libbenchmark_main.so
 ```
 ---
- CMakeLists.txt | 797 ++++---------------------------------------------
- 1 file changed, 51 insertions(+), 746 deletions(-)
+ CMakeLists.txt | 798 ++++---------------------------------------------
+ 1 file changed, 51 insertions(+), 747 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 61decd1784..b5340ce10a 100644
+index d4663d2d63..dcdf5a8641 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -47,11 +47,12 @@ set(gRPC_INSTALL_SHAREDIR "share/grpc" CACHE STRING "Installation directory for
@@ -107,7 +107,7 @@ index 61decd1784..b5340ce10a 100644
  protobuf_generate_grpc_cpp_with_import_path_correction(
    src/proto/grpc/testing/benchmark_service.proto src/proto/grpc/testing/benchmark_service.proto
  )
-@@ -1305,173 +1306,16 @@ endif()
+@@ -1308,174 +1309,16 @@ endif()
  
  if(gRPC_BUILD_TESTS)
    add_custom_target(buildtests_c)
@@ -219,6 +219,7 @@ index 61decd1784..b5340ce10a 100644
 -  add_dependencies(buildtests_cxx channelz_v2_service_test)
 -  add_dependencies(buildtests_cxx check_gcp_environment_linux_test)
 -  add_dependencies(buildtests_cxx check_gcp_environment_windows_test)
+-  add_dependencies(buildtests_cxx chttp2_security_frame_test)
 -  add_dependencies(buildtests_cxx chttp2_server_listener_test)
 -  add_dependencies(buildtests_cxx chunked_vector_test)
 -  add_dependencies(buildtests_cxx cli_call_test)
@@ -281,7 +282,7 @@ index 61decd1784..b5340ce10a 100644
    if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
      add_dependencies(buildtests_cxx end2end_chaotic_good_no_logging_test)
    endif()
-@@ -1491,566 +1335,27 @@ if(gRPC_BUILD_TESTS)
+@@ -1495,566 +1338,27 @@ if(gRPC_BUILD_TESTS)
    add_dependencies(buildtests_cxx end2end_test)
    add_dependencies(buildtests_cxx end2end_vrpc_no_logging_test)
    add_dependencies(buildtests_cxx end2end_vrpc_test)
@@ -391,6 +392,7 @@ index 61decd1784..b5340ce10a 100644
 -  endif()
 -  add_dependencies(buildtests_cxx http2_settings_test)
 -  add_dependencies(buildtests_cxx http2_status_test)
+-  add_dependencies(buildtests_cxx http2_transport_stats_test)
 -  add_dependencies(buildtests_cxx http2_transport_test)
 -  add_dependencies(buildtests_cxx http_proxy_mapper_test)
 -  if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
@@ -549,7 +551,6 @@ index 61decd1784..b5340ce10a 100644
 -  add_dependencies(buildtests_cxx race_test)
 -  add_dependencies(buildtests_cxx random_early_detection_test)
    add_dependencies(buildtests_cxx raw_end2end_test)
--  add_dependencies(buildtests_cxx rbac_service_config_parser_test)
 -  add_dependencies(buildtests_cxx rbac_translator_test)
 -  add_dependencies(buildtests_cxx read_context_test)
 -  add_dependencies(buildtests_cxx recv_message_filter_bypass_test)
@@ -848,7 +849,7 @@ index 61decd1784..b5340ce10a 100644
  
    add_custom_target(buildtests
      DEPENDS buildtests_c buildtests_cxx)
-@@ -3340,7 +2645,7 @@ if(gRPC_INSTALL)
+@@ -3348,7 +2652,7 @@ if(gRPC_INSTALL)
    )
  endif()
  
@@ -857,7 +858,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_library(grpc_test_util
    test/core/event_engine/test_init.cc
-@@ -4079,7 +3384,7 @@ if(gRPC_INSTALL)
+@@ -4092,7 +3396,7 @@ if(gRPC_INSTALL)
    )
  endif()
  
@@ -866,7 +867,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_library(gtest
    third_party/googletest/googlemock/src/gmock-cardinalities.cc
-@@ -4821,7 +4126,7 @@ if(gRPC_INSTALL)
+@@ -4834,7 +4138,7 @@ if(gRPC_INSTALL)
  endif()
  
  endif()
@@ -875,7 +876,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_library(grpc++_test
    src/cpp/client/channel_test_peer.cc
-@@ -4895,7 +4200,7 @@ foreach(_hdr
+@@ -4908,7 +4212,7 @@ foreach(_hdr
  endforeach()
  
  endif()
@@ -884,7 +885,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_library(grpc++_test_config
    test/cpp/util/test_config_cc.cc
-@@ -4948,7 +4253,7 @@ target_link_libraries(grpc++_test_config
+@@ -4961,7 +4265,7 @@ target_link_libraries(grpc++_test_config
  
  
  endif()
@@ -893,7 +894,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_library(grpc++_test_util
    src/core/util/subprocess_posix.cc
-@@ -6352,7 +5657,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
+@@ -6366,7 +5670,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
  endif()
  endif()
@@ -902,7 +903,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(admin_services_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/cel/expr/checked.pb.cc
-@@ -7863,7 +7168,7 @@ target_link_libraries(arena_test
+@@ -7881,7 +7185,7 @@ target_link_libraries(arena_test
  
  
  endif()
@@ -911,7 +912,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(async_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/duplicate/echo_duplicate.pb.cc
-@@ -11976,7 +11281,7 @@ target_link_libraries(client_auth_filter_test
+@@ -12042,7 +11346,7 @@ target_link_libraries(client_auth_filter_test
  
  
  endif()
@@ -920,7 +921,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(client_callback_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -12217,7 +11522,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
+@@ -12283,7 +11587,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
  endif()
  endif()
@@ -929,7 +930,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(client_initial_metadata_outstanding_token_test
    test/core/transport/client_initial_metadata_outstanding_token_test.cc
-@@ -12260,7 +11565,7 @@ target_link_libraries(client_initial_metadata_outstanding_token_test
+@@ -12326,7 +11630,7 @@ target_link_libraries(client_initial_metadata_outstanding_token_test
  
  
  endif()
@@ -938,7 +939,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(client_interceptors_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -12334,7 +11639,7 @@ target_link_libraries(client_interceptors_end2end_test
+@@ -12400,7 +11704,7 @@ target_link_libraries(client_interceptors_end2end_test
  
  
  endif()
@@ -947,7 +948,7 @@ index 61decd1784..b5340ce10a 100644
  if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
    add_executable(client_lb_end2end_test
-@@ -13109,7 +12414,7 @@ target_link_libraries(connectivity_state_test
+@@ -13175,7 +12479,7 @@ target_link_libraries(connectivity_state_test
  
  
  endif()
@@ -956,7 +957,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(context_allocator_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -14003,7 +13308,7 @@ target_link_libraries(duplicate_header_bad_client_test
+@@ -14069,7 +13373,7 @@ target_link_libraries(duplicate_header_bad_client_test
  
  
  endif()
@@ -965,7 +966,7 @@ index 61decd1784..b5340ce10a 100644
  if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
    add_executable(end2end_chaotic_good_no_logging_test
-@@ -14110,7 +13415,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
+@@ -14176,7 +13480,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
  endif()
  endif()
@@ -974,7 +975,7 @@ index 61decd1784..b5340ce10a 100644
  if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
    add_executable(end2end_chaotic_good_test
-@@ -14306,7 +13611,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
+@@ -14372,7 +13676,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
  endif()
  endif()
@@ -983,7 +984,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_http2_no_logging_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -14411,7 +13716,7 @@ target_link_libraries(end2end_http2_no_logging_test
+@@ -14477,7 +13781,7 @@ target_link_libraries(end2end_http2_no_logging_test
  
  
  endif()
@@ -992,7 +993,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_http2_security_no_logging_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -14516,7 +13821,7 @@ target_link_libraries(end2end_http2_security_no_logging_test
+@@ -14582,7 +13886,7 @@ target_link_libraries(end2end_http2_security_no_logging_test
  
  
  endif()
@@ -1001,7 +1002,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_http2_security_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -14710,7 +14015,7 @@ target_link_libraries(end2end_http2_security_test
+@@ -14776,7 +14080,7 @@ target_link_libraries(end2end_http2_security_test
  
  
  endif()
@@ -1010,7 +1011,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_http2_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -14904,7 +14209,7 @@ target_link_libraries(end2end_http2_test
+@@ -14970,7 +14274,7 @@ target_link_libraries(end2end_http2_test
  
  
  endif()
@@ -1019,7 +1020,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_inproc_no_logging_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -15009,7 +14314,7 @@ target_link_libraries(end2end_inproc_no_logging_test
+@@ -15075,7 +14379,7 @@ target_link_libraries(end2end_inproc_no_logging_test
  
  
  endif()
@@ -1028,7 +1029,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_inproc_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -15203,7 +14508,7 @@ target_link_libraries(end2end_inproc_test
+@@ -15269,7 +14573,7 @@ target_link_libraries(end2end_inproc_test
  
  
  endif()
@@ -1037,7 +1038,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_ph2_no_logging_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -15308,7 +14613,7 @@ target_link_libraries(end2end_ph2_no_logging_test
+@@ -15374,7 +14678,7 @@ target_link_libraries(end2end_ph2_no_logging_test
  
  
  endif()
@@ -1046,7 +1047,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_ph2_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -15502,7 +14807,7 @@ target_link_libraries(end2end_ph2_test
+@@ -15568,7 +14872,7 @@ target_link_libraries(end2end_ph2_test
  
  
  endif()
@@ -1055,7 +1056,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_posix_no_logging_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -15607,7 +14912,7 @@ target_link_libraries(end2end_posix_no_logging_test
+@@ -15673,7 +14977,7 @@ target_link_libraries(end2end_posix_no_logging_test
  
  
  endif()
@@ -1064,7 +1065,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_posix_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -15801,7 +15106,7 @@ target_link_libraries(end2end_posix_test
+@@ -15867,7 +15171,7 @@ target_link_libraries(end2end_posix_test
  
  
  endif()
@@ -1073,7 +1074,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/duplicate/echo_duplicate.pb.cc
-@@ -15879,7 +15184,7 @@ target_link_libraries(end2end_test
+@@ -15945,7 +15249,7 @@ target_link_libraries(end2end_test
  
  
  endif()
@@ -1082,7 +1083,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_vrpc_no_logging_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -15985,7 +15290,7 @@ target_link_libraries(end2end_vrpc_no_logging_test
+@@ -16051,7 +15355,7 @@ target_link_libraries(end2end_vrpc_no_logging_test
  
  
  endif()
@@ -1091,7 +1092,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(end2end_vrpc_test
    ${_gRPC_PROTO_GENS_DIR}/src/core/ext/transport/chaotic_good/chaotic_good_frame.pb.cc
-@@ -18965,7 +18270,7 @@ target_link_libraries(gdch_service_account_credentials_test
+@@ -19035,7 +18339,7 @@ target_link_libraries(gdch_service_account_credentials_test
  
  
  endif()
@@ -1100,7 +1101,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(generic_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/duplicate/echo_duplicate.pb.cc
-@@ -19479,7 +18784,7 @@ target_link_libraries(grpc_authorization_policy_provider_test
+@@ -19549,7 +18853,7 @@ target_link_libraries(grpc_authorization_policy_provider_test
  
  
  endif()
@@ -1109,7 +1110,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(grpc_authz_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -20554,7 +19859,7 @@ target_link_libraries(grpclb_api_test
+@@ -20624,7 +19928,7 @@ target_link_libraries(grpclb_api_test
  
  
  endif()
@@ -1118,7 +1119,7 @@ index 61decd1784..b5340ce10a 100644
  if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
    add_executable(grpclb_end2end_test
-@@ -21053,7 +20358,7 @@ target_link_libraries(headers_bad_client_test
+@@ -21123,7 +20427,7 @@ target_link_libraries(headers_bad_client_test
  
  
  endif()
@@ -1127,7 +1128,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(health_service_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/duplicate/echo_duplicate.pb.cc
-@@ -21841,7 +21146,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
+@@ -21961,7 +21265,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
  endif()
  endif()
@@ -1136,7 +1137,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(hybrid_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/duplicate/echo_duplicate.pb.cc
-@@ -25185,7 +24490,7 @@ target_link_libraries(memory_quota_test
+@@ -25305,7 +24609,7 @@ target_link_libraries(memory_quota_test
  
  
  endif()
@@ -1145,7 +1146,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(memory_usage_test
    src/core/lib/debug/trace.cc
-@@ -25241,7 +24546,7 @@ target_link_libraries(memory_usage_test
+@@ -25361,7 +24665,7 @@ target_link_libraries(memory_usage_test
  
  
  endif()
@@ -1154,7 +1155,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(message_allocator_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -26254,7 +25559,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
+@@ -26374,7 +25678,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
  endif()
  endif()
@@ -1163,7 +1164,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(orca_service_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/xds/v3/orca_service.pb.cc
-@@ -27759,7 +27064,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
+@@ -27880,7 +27184,7 @@ if(_gRPC_PLATFORM_LINUX OR _gRPC_PLATFORM_MAC OR _gRPC_PLATFORM_POSIX)
  
  endif()
  endif()
@@ -1172,7 +1173,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(port_sharing_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -30189,7 +29494,7 @@ target_link_libraries(random_early_detection_test
+@@ -30314,7 +29618,7 @@ target_link_libraries(random_early_detection_test
  
  
  endif()
@@ -1181,7 +1182,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(raw_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/duplicate/echo_duplicate.pb.cc
-@@ -30775,7 +30080,7 @@ target_link_libraries(request_buffer_test
+@@ -30858,7 +30162,7 @@ target_link_libraries(request_buffer_test
  
  
  endif()
@@ -1190,7 +1191,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(resource_quota_end2end_stress_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -31099,7 +30404,7 @@ target_link_libraries(ring_hash_test
+@@ -31182,7 +30486,7 @@ target_link_libraries(ring_hash_test
  
  
  endif()
@@ -1199,7 +1200,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(rls_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/duplicate/echo_duplicate.pb.cc
-@@ -32128,7 +31433,7 @@ target_link_libraries(server_early_return_test
+@@ -32211,7 +31515,7 @@ target_link_libraries(server_early_return_test
  
  
  endif()
@@ -1208,7 +1209,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(server_interceptors_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -32411,7 +31716,7 @@ target_link_libraries(server_test
+@@ -32494,7 +31798,7 @@ target_link_libraries(server_test
  
  
  endif()
@@ -1217,7 +1218,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(service_config_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/duplicate/echo_duplicate.pb.cc
-@@ -32531,7 +31836,7 @@ target_link_libraries(service_config_test
+@@ -32614,7 +31918,7 @@ target_link_libraries(service_config_test
  
  
  endif()
@@ -1226,7 +1227,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(session_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -33200,7 +32505,7 @@ target_link_libraries(sorted_pack_test
+@@ -33283,7 +32587,7 @@ target_link_libraries(sorted_pack_test
  
  
  endif()
@@ -1235,7 +1236,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(spiffe_bundle_map_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -35146,7 +34451,7 @@ target_link_libraries(test_core_credentials_transport_ssl_ssl_credentials_test
+@@ -35229,7 +34533,7 @@ target_link_libraries(test_core_credentials_transport_ssl_ssl_credentials_test
  
  
  endif()
@@ -1244,7 +1245,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(test_core_credentials_transport_tls_tls_credentials_test
    test/core/credentials/transport/tls/tls_credentials_test.cc
-@@ -35735,7 +35040,7 @@ target_link_libraries(test_cpp_client_credentials_test
+@@ -35818,7 +35122,7 @@ target_link_libraries(test_cpp_client_credentials_test
  
  
  endif()
@@ -1253,7 +1254,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(test_cpp_end2end_ssl_credentials_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -35808,7 +35113,7 @@ target_link_libraries(test_cpp_end2end_ssl_credentials_test
+@@ -35891,7 +35195,7 @@ target_link_libraries(test_cpp_end2end_ssl_credentials_test
  
  
  endif()
@@ -1262,7 +1263,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(test_cpp_end2end_tls_credentials_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -36705,7 +36010,7 @@ target_link_libraries(timer_test
+@@ -36788,7 +36092,7 @@ target_link_libraries(timer_test
  
  
  endif()
@@ -1271,7 +1272,7 @@ index 61decd1784..b5340ce10a 100644
  
  add_executable(tls_cert_selection_offload_end2end_test
    ${_gRPC_PROTO_GENS_DIR}/src/proto/grpc/testing/echo.pb.cc
-@@ -36898,7 +36203,7 @@ target_link_libraries(tls_key_export_test
+@@ -36981,7 +36285,7 @@ target_link_libraries(tls_key_export_test
  
  
  endif()
