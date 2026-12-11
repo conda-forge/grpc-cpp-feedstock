@@ -61,7 +61,7 @@ source:
 
   - folder: third_party/envoy-api
     git_url: https://github.com/envoyproxy/data-plane-api.git
-    git_rev: 6ef568cf4a67362849911d1d2a546fd9f35db2ff
+    git_rev: 005c18a923f166a793a1c227171398dab883cc5d
 
   - folder: third_party/googleapis
     git_url: https://github.com/googleapis/googleapis.git
