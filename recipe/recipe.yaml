@@ -202,64 +202,72 @@ outputs:
               else: cmake -GNinja -DCMAKE_CXX_STANDARD=17 %CMAKE_ARGS% .
             - cmake --build .
 
-  - name: grpcio
-    script: build-grpcio.sh  # [not win]
-    script: build-grpcio.bat  # [win]
+  - package:
+      name: grpcio
+    build:
+      script: build-grpcio
     requirements:
       build:
-        - python                                 # [build_platform != target_platform]
-        - cross-python_{{ target_platform }}     # [build_platform != target_platform]
-        - cython                                 # [build_platform != target_platform]
-        - {{ stdlib('c') }}
-        - {{ compiler('c') }}
-        - {{ compiler('cxx') }}
+        - if: build_platform != target_platform
+          then:
+            - python
+            - cross-python_${{ target_platform }}
+            - cython
+        - ${{ stdlib('c') }}
+        - ${{ compiler('c') }}
+        - ${{ compiler('cxx') }}
       host:
         - python
         - pip
         - setuptools
         - cython
         - libabseil
-        - {{ pin_subpackage('libgrpc', exact=True) }}
-        - pthread-stubs                               # [linux]
+        - ${{ pin_subpackage('libgrpc', exact=True) }}
+        - if: linux
+          then: pthread-stubs
         - zlib
       run:
         - python
-        - {{ pin_subpackage('libgrpc', exact=True) }}
+        - ${{ pin_subpackage('libgrpc', exact=True) }}
         - typing-extensions >=4.12,<5
-    test:
-      source_files:
-        - examples/python/helloworld/
-        - examples/protos/helloworld.proto
-      files:
-        - grpcio_distribtest.py
-        - test_grpcio_helloworld.py
-      requires:
-        - pip
-        - grpcio-tools
-      imports:
-        - grpc
-        - grpc._cython
-        - grpc._cython._cygrpc
-        - grpc.beta
-        - grpc.framework
-        - grpc.framework.common
-        - grpc.framework.foundation
-        - grpc.framework.interfaces
-        - grpc.framework.interfaces.base
-        - grpc.framework.interfaces.face
-      commands:
-        - python -m pip check
-        - python grpcio_distribtest.py
-        {% if build_platform == target_platform %}
-        # test actual RPC pattern (client & server); other tests did not catch
-        # https://github.com/conda-forge/grpc-cpp-feedstock/issues/281
-        - cd examples/python/helloworld
-        # generate helloworld, see https://grpc.io/docs/languages/python/quickstart/#generate-grpc-code
-        - python -m grpc_tools.protoc -I../../protos --python_out=. --pyi_out=. --grpc_python_out=. ../../protos/helloworld.proto
-        # copy test defined in feedstock to where it needs to run
-        - cp ../../../test_grpcio_helloworld.py .
-        - python test_grpcio_helloworld.py
-        {% endif %}
+    tests:
+      - python:
+          imports:
+            - grpc
+            - grpc._cython
+            - grpc._cython._cygrpc
+            - grpc.beta
+            - grpc.framework
+            - grpc.framework.common
+            - grpc.framework.foundation
+            - grpc.framework.interfaces
+            - grpc.framework.interfaces.base
+            - grpc.framework.interfaces.face
+          pip_check: true
+      - files:
+          recipe:
+            - grpcio_distribtest.py
+            - test_grpcio_helloworld.py
+          source:
+            - examples/python/helloworld/
+            - examples/protos/helloworld.proto
+        requirements:
+          run:
+            - grpcio-tools
+        script:
+          - python grpcio_distribtest.py
+          - if: build_platform == target_platform
+            then:
+              # test actual RPC pattern (client & server); other tests did not catch
+              # https://github.com/conda-forge/grpc-cpp-feedstock/issues/281
+              - cd examples/python/helloworld
+              # generate helloworld, see https://grpc.io/docs/languages/python/quickstart/#generate-grpc-code
+              - python -m grpc_tools.protoc -I../../protos --python_out=. --pyi_out=. --grpc_python_out=. ../../protos/helloworld.proto
+              # copy test defined in feedstock to where it needs to run
+              - if: unix
+                then: cp ../../../test_grpcio_helloworld.py .
+                else: copy ..\..\..\test_grpcio_helloworld.py .
+              - python test_grpcio_helloworld.py
 
   - name: grpcio-tools
     build:
