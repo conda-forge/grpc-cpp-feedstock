@@ -1,24 +1,19 @@
-{% set version = "1.86.0" %}
+schema_version: 1
 
-# core package & vendored libs use different version scheme than CPP libs, see
-# top of https://github.com/grpc/grpc/blob/v{{ version }}/CMakeLists.txt
-# the difference of 27 is empirical, last changed in 1.85
-{% set core_major = version.split(".")[1] | int - 27 %}
-{% set core_version = core_major | string ~ ".0.0" %}
+context:
+  version: "1.86.0"
+  # core package & vendored libs use different version scheme than CPP libs, see
+  # top of https://github.com/grpc/grpc/blob/v${{ version }}/CMakeLists.txt
+  # the difference of 27 is empirical, last changed in 1.85
+  core_major: ${{ ((version | split(".") | list)[1] | int) - 27 }}
+  core_version: ${{ core_major ~ ".0.0" }}
 
-{% set core_libs = ["gpr", "grpc"] %}
-{% set core_cpp_libs = ["grpc++"] %}
-{% set vendored_libs = ["address_sorting"] %}
-{% set binaries_plugin_langs = [
-    "cpp", "csharp", "node", "objective_c", "php", "python", "ruby"
-] %}
-
-package:
+recipe:
   name: grpc-split
-  version: {{ version }}
+  version: ${{ version }}
 
 source:
-  - url: https://github.com/grpc/grpc/archive/v{{ version.replace(".pre", "-pre") }}.tar.gz
+  - url: https://github.com/grpc/grpc/archive/v${{ version | replace(".pre", "-pre") }}.tar.gz
     sha256: 03d350c8823a82a01612032a564a98d98bf20755d66dbc23107a853c5517cf32
     patches:
       - patches/0001-windows-ssl-lib-names.patch
@@ -51,37 +46,37 @@ source:
       # silence absl::Mutex::Lock()/Unlock() deprecation warnings on newer abseil
       - patches/0017-silence-absl-Mutex-Lock-Unlock-deprecation-warnings.patch
 
-  - folder: third_party/benchmark
-    git_url: https://github.com/google/benchmark.git
-    git_rev: 12235e24652fc7f809373e7c11a5f73c5763fc4c
+  - git: https://github.com/google/benchmark.git
+    rev: 12235e24652fc7f809373e7c11a5f73c5763fc4c
+    target_directory: third_party/benchmark
 
-  - folder: third_party/cel-spec
-    git_url: https://github.com/google/cel-spec.git
-    git_rev: 9f069b3ee58b02d6f6736c5ebd6587075c1a1b22
+  - git: https://github.com/google/cel-spec.git
+    rev: 9f069b3ee58b02d6f6736c5ebd6587075c1a1b22
+    target_directory: third_party/cel-spec
 
-  - folder: third_party/envoy-api
-    git_url: https://github.com/envoyproxy/data-plane-api.git
-    git_rev: 005c18a923f166a793a1c227171398dab883cc5d
+  - git: https://github.com/envoyproxy/data-plane-api.git
+    rev: 005c18a923f166a793a1c227171398dab883cc5d
+    target_directory: third_party/envoy-api
 
-  - folder: third_party/googleapis
-    git_url: https://github.com/googleapis/googleapis.git
-    git_rev: 2193a2bfcecb92b92aad7a4d81baa428cafd7dfd
+  - git: https://github.com/googleapis/googleapis.git
+    rev: 2193a2bfcecb92b92aad7a4d81baa428cafd7dfd
+    target_directory: third_party/googleapis
 
-  - folder: third_party/googletest
-    git_url: https://github.com/google/googletest.git
-    git_rev: 52eb8108c5bdec04579160ae17225d66034bd723
+  - git: https://github.com/google/googletest.git
+    rev: 52eb8108c5bdec04579160ae17225d66034bd723
+    target_directory: third_party/googletest
 
-  - folder: third_party/grpc-proto
-    git_url: https://github.com/grpc/grpc-proto.git
-    git_rev: dd549fc4ed04b60b0fdd3866b82ef0a7c87c6e4f
+  - git: https://github.com/grpc/grpc-proto.git
+    rev: dd549fc4ed04b60b0fdd3866b82ef0a7c87c6e4f
+    target_directory: third_party/grpc-proto
 
-  - folder: third_party/protoc-gen-validate
-    git_url: https://github.com/envoyproxy/protoc-gen-validate.git
-    git_rev: 7b06248484ceeaa947e93ca2747eccf336a88ecc
+  - git: https://github.com/envoyproxy/protoc-gen-validate.git
+    rev: 7b06248484ceeaa947e93ca2747eccf336a88ecc
+    target_directory: third_party/protoc-gen-validate
 
-  - folder: third_party/xds
-    git_url: https://github.com/cncf/xds.git
-    git_rev: ee656c7534f5d7dc23d44dd611689568f72017a6
+  - git: https://github.com/cncf/xds.git
+    rev: ee656c7534f5d7dc23d44dd611689568f72017a6
+    target_directory: third_party/xds
 
 build:
   number: 1
@@ -295,9 +290,8 @@ outputs:
         - test "$(python -m grpc_tools.protoc --version)" == "$(protoc --version)"  # [unix]
 
 about:
-  home: https://grpc.io/
+  homepage: https://grpc.io/
   license: Apache-2.0
-  license_family: APACHE
   license_file: LICENSE
   summary: gRPC - A high-performance, open-source universal RPC framework
   description: |
@@ -308,8 +302,8 @@ about:
 
     This package contains the gRPC C++ libraries and header files, as well
     as the code generation plugins.
-  doc_url: https://grpc.io/docs/
-  dev_url: https://github.com/grpc/grpc
+  documentation: https://grpc.io/docs/
+  repository: https://github.com/grpc/grpc
 
 extra:
   recipe-maintainers:
