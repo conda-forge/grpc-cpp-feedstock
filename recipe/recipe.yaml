@@ -82,115 +82,125 @@ build:
   number: 1
 
 outputs:
-  - name: libgrpc
-    script: build-cpp.sh  # [not win]
-    script: build-cpp.bat  # [win]
+  - package:
+      name: libgrpc
     build:
-      run_exports:
-        - {{ pin_subpackage('libgrpc', max_pin='x.x') }}
+      script: build-cpp
     requirements:
       build:
-        - {{ stdlib('c') }}
-        - {{ compiler('c') }}
-        - {{ compiler('cxx') }}
+        - ${{ stdlib('c') }}
+        - ${{ compiler('c') }}
+        - ${{ compiler('cxx') }}
         - cmake
         - ninja
-        - pkg-config
-        - python *      # [win]
-        # for analysing total number of symbols in grpc.dll
-        - py-lief       # [win]
+        - pkgconf
+        - if: win
+          then:
+            - python *
+            # for analysing total number of symbols in grpc.dll
+            - py-lief
         # During cross-compilation, we need to build the grpc_cpp_plugin for the
         # architecture of the build agent (where it will be executed afterwards),
         # thus we need the respective host dependencies also in the build env.
-        - c-ares        # [build_platform != target_platform]
-        - libabseil     # [build_platform != target_platform]
-        - libprotobuf   # [build_platform != target_platform]
-        - openssl       # [build_platform != target_platform]
-        - re2           # [build_platform != target_platform]
-        - zlib          # [build_platform != target_platform]
+        - if: build_platform != target_platform
+          then:
+            - c-ares
+            - libabseil
+            - libprotobuf
+            - openssl
+            - re2
+            - zlib
       host:
         - c-ares
         - libabseil
         - libprotobuf
-        - libsystemd    # [linux]
+        - if: linux
+          then: libsystemd
         - openssl
         - re2
         - zlib
       run:
         # even though we link systemd privately (see patches), linking grpc++
         # (using CMake) requires finding the unversioned libsystemd.so
-        - libsystemd    # [linux]
-        - ucrt          # [win and not arm64]
-      run_constrained:
+        - if: linux
+          then: libsystemd
+        - if: win and not arm64
+          then: ucrt
+      run_constraints:
         # make sure we don't co-install with old version of previous package name
-        - grpc-cpp ={{ version }}
-    test:
-      requires:
-        # protoc needs compiler; cmake also needs one to run package detection, see
-        # https://discourse.cmake.org/t/questions-about-find-package-cli-msvc/6194
-        - {{ compiler('c') }}
-        - {{ compiler('cxx') }}
-        - cmake
-        - ninja
-        - pkg-config
-        # only required for pkg-config test (which wants to find zlib.pc)
-        - zlib
-      files:
-        - cmake_test/
-        - hello.proto
-        - test_grpc.sh
-        - test_grpc.bat
-      source_files:
-        - examples/cpp/helloworld/
-        # the example needs these other files to compile:
-        - examples/cpp/cmake/
-        - examples/protos/helloworld.proto
-      commands:
-        # libraries
-        {% for each_lib in core_libs + core_cpp_libs + vendored_libs %}
-        # presence of shared libs
-        - test -f $PREFIX/lib/lib{{ each_lib }}.so              # [linux]
-        - test -f $PREFIX/lib/lib{{ each_lib }}.dylib           # [osx]
-        - if not exist %LIBRARY_BIN%\{{ each_lib }}.dll exit 1  # [win]
-        - if not exist %LIBRARY_LIB%\{{ each_lib }}.lib exit 1  # [win]
+        - grpc-cpp =${{ version }}
+      run_exports:
+        - ${{ pin_subpackage('libgrpc', upper_bound='x.x') }}
+    tests:
+      - package_contents:
+          # presence of shared libs (and import libs on windows)
+          lib:
+            - gpr
+            - grpc
+            - grpc++
+            - address_sorting
+          bin:
+            - grpc_cpp_plugin
+            - grpc_csharp_plugin
+            - grpc_node_plugin
+            - grpc_objective_c_plugin
+            - grpc_php_plugin
+            - grpc_python_plugin
+            - grpc_ruby_plugin
+          files:
+            not_exists:
+              # absence of static libs (unix)
+              - lib/libgpr.a
+              - lib/libgrpc.a
+              - lib/libgrpc++.a
+              - lib/libaddress_sorting.a
+              # absence of grpc{,++}_unsecure
+              - "**/*grpc_unsecure*"
+              - "**/*grpc++_unsecure*"
+      - files:
+          recipe:
+            - cmake_test/
+            - hello.proto
+            - test_grpc.sh
+            - test_grpc.bat
+          source:
+            - examples/cpp/helloworld/
+            # the example needs these other files to compile:
+            - examples/cpp/cmake/
+            - examples/protos/helloworld.proto
+        requirements:
+          run:
+            # protoc needs compiler; cmake also needs one to run package detection, see
+            # https://discourse.cmake.org/t/questions-about-find-package-cli-msvc/6194
+            - ${{ compiler('c') }}
+            - ${{ compiler('cxx') }}
+            - cmake
+            - ninja
+            - pkg-config
+            # only required for pkg-config test (which wants to find zlib.pc)
+            - zlib
+        script:
+          env:
+            # used by test_grpc.sh to skip running protoc when cross-compiling
+            build_platform: ${{ build_platform }}
+            target_platform: ${{ target_platform }}
+          content:
+            # pkg-config (no metadata for vendored libs)
+            - pkg-config --print-errors --exact-version "${{ core_version }}" gpr
+            - pkg-config --print-errors --exact-version "${{ core_version }}" grpc
+            - pkg-config --print-errors --exact-version "${{ version }}" grpc++
 
-        # absence of static libs (unix)
-        - test ! -f $PREFIX/lib/lib{{ each_lib }}.a             # [unix]
-        {% endfor %}
+            # CMake test: compile upstream example
+            - if: unix
+              then: bash test_grpc.sh
+              else: ./test_grpc.bat
 
-        # binaries
-        {% for each_lang in binaries_plugin_langs %}
-        - test -f $PREFIX/bin/grpc_{{ each_lang }}_plugin                    # [unix]
-        - if not exist %LIBRARY_BIN%\grpc_{{ each_lang }}_plugin.exe exit 1  # [win]
-        {% endfor %}
-
-        # pkg-config (no metadata for vendored libs)
-        {% for each_lib in core_libs %}
-        - pkg-config --print-errors --exact-version "{{ core_version }}" {{ each_lib }}
-        {% endfor %}
-        {% for each_lib in core_cpp_libs %}
-        - pkg-config --print-errors --exact-version "{{ version }}" {{ each_lib }}
-        {% endfor %}
-
-        # absence of grpc{,++}_unsecure
-        - test ! -f $PREFIX/lib/libgrpc_unsecure.so             # [linux]
-        - test ! -f $PREFIX/lib/libgrpc++_unsecure.so           # [linux]
-        - test ! -f $PREFIX/lib/libgrpc_unsecure.dylib          # [osx]
-        - test ! -f $PREFIX/lib/libgrpc++_unsecure.dylib        # [osx]
-        - if exist %LIBRARY_BIN%\grpc_unsecure.dll exit 1       # [win]
-        - if exist %LIBRARY_BIN%\grpc++_unsecure.dll exit 1     # [win]
-        - if exist %LIBRARY_LIB%\grpc_unsecure.lib exit 1       # [win]
-        - if exist %LIBRARY_LIB%\grpc++_unsecure.lib exit 1     # [win]
-
-        # CMake test: compile upstream example
-        - ./test_grpc.sh   # [unix]
-        - ./test_grpc.bat  # [win]
-
-        # test availability of symbol needed by arrow (esp. on windows)
-        - cd cmake_test
-        - cmake -GNinja -DCMAKE_CXX_STANDARD=17 $CMAKE_ARGS .   # [unix]
-        - cmake -GNinja -DCMAKE_CXX_STANDARD=17 %CMAKE_ARGS% .  # [win]
-        - cmake --build .
+            # test availability of symbol needed by arrow (esp. on windows)
+            - cd cmake_test
+            - if: unix
+              then: cmake -GNinja -DCMAKE_CXX_STANDARD=17 $CMAKE_ARGS .
+              else: cmake -GNinja -DCMAKE_CXX_STANDARD=17 %CMAKE_ARGS% .
+            - cmake --build .
 
   - name: grpcio
     script: build-grpcio.sh  # [not win]
