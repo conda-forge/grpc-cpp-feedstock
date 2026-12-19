@@ -21,7 +21,6 @@ of connected systems.
 This package contains the gRPC C++ libraries and header files, as well
 as the code generation plugins.
 
-
 Current build status
 ====================
 
