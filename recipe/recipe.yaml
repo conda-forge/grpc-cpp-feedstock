@@ -1,7 +1,7 @@
 schema_version: 1
 
 context:
-  version: "1.86.0"
+  version: "1.86.1"
   # core package & vendored libs use different version scheme than CPP libs, see
   # top of https://github.com/grpc/grpc/blob/v${{ version }}/CMakeLists.txt
   # the difference of 27 is empirical, last changed in 1.85
@@ -14,7 +14,7 @@ recipe:
 
 source:
   - url: https://github.com/grpc/grpc/archive/v${{ version | replace(".pre", "-pre") }}.tar.gz
-    sha256: 03d350c8823a82a01612032a564a98d98bf20755d66dbc23107a853c5517cf32
+    sha256: b53ea98ecd8f5faeb0243aa51e9890ebe2e3350c7c1fbb32b5704cea08d95f29
     patches:
       - patches/0001-windows-ssl-lib-names.patch
       - patches/0002-fix-win-setup-cmds.patch
